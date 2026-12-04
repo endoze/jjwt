@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.3](https://github.com/endoze/jjwt/compare/v0.2.2...v0.2.3) - 2026-12-04
+
+### Other
+
+- update Cargo.lock dependencies
+
 ## [0.2.2](https://github.com/endoze/jjwt/compare/v0.2.1...v0.2.2) - 2026-11-18
 
 ### Other
