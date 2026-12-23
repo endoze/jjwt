@@ -15,8 +15,9 @@ use jj_lib::default_backend_factories::{
 use jj_lib::matchers::EverythingMatcher;
 use jj_lib::object_id::ObjectId as _;
 use jj_lib::ref_name::{RefName, WorkspaceName, WorkspaceNameBuf};
-use jj_lib::repo::{ReadonlyRepo, Repo as _, StoreFactories};
+use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::settings::UserSettings;
+use jj_lib::store_factories::StoreFactories;
 use jj_lib::workspace::{WorkingCopyFactories, Workspace, WorkspaceLoadError};
 
 use crate::core::types::{self, CommitInfo};
@@ -943,12 +944,14 @@ mod tests {
     let parent = repo.store().get_commit(&parent).unwrap();
     let mut tx = repo.start_transaction();
 
-    pollster::block_on(
+    pollster::block_on(async {
       tx.repo_mut()
         .rewrite_commit(&parent)
+        .await
         .set_description("parent v2")
-        .write(),
-    )
+        .write()
+        .await
+    })
     .unwrap();
 
     assert_eq!(
