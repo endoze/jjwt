@@ -51,7 +51,7 @@ futures = "0.3"
 indexmap = { version = "2", features = ["serde"] }
 # In-process jj backend — eliminates subprocess spawning. PINNED EXACT
 # because jj-lib has no API stability guarantee (pre-1.0).
-jj-lib = { version = "=0.47.1", features = ["git"] }
+jj-lib = { version = "=0.48.0", features = ["git"] }
 minijinja = "3"
 # Wordlists for the `codename` template filter. Pinned exactly to match
 # worktrunk's own exact pin, so codenames match worktrunk's byte for byte.
@@ -75,7 +75,7 @@ toml = { version = "1", features = ["preserve_order"] }
 pollster = "1"
 terminal_size = "0.4"
 unicode-width = "0.2"
-walkdir = "2"
+walkdir = "3"
 which = "8"
 
 [target.'cfg(unix)'.dependencies]
