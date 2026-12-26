@@ -1363,3 +1363,90 @@ fn switch_create_fails_when_signing_fails() {
 
   assert!(!workspaces.lines().any(|w| w == "feat"), "{workspaces}");
 }
+
+/// Shells request candidates by running `COMPLETE=<shell> jjwt -- <words>`.
+#[test]
+fn completion_offers_workspaces_and_bookmarks() {
+  if which::which("jj").is_err() {
+    return;
+  }
+
+  let (tmp, repo, home) = init_with_origin();
+
+  assert!(
+    jj()
+      .current_dir(&repo)
+      .args(["workspace", "add", "--name", "feature"])
+      .arg(tmp.path().join("feature"))
+      .status()
+      .unwrap()
+      .success()
+  );
+
+  for (words, expected) in [
+    (vec!["remove", ""], vec!["default", "feature"]),
+    (vec!["switch", "--create", "x", "--base", ""], vec!["main"]),
+  ] {
+    let out = jjwt_cmd(home.path())
+      .current_dir(&repo)
+      .env("COMPLETE", "fish")
+      .args(["--", "jjwt"])
+      .args(&words)
+      .output()
+      .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let candidates: Vec<&str> = stdout
+      .lines()
+      .filter_map(|line| line.split('\t').next())
+      .collect();
+
+    for name in expected {
+      assert!(
+        candidates.contains(&name),
+        "{words:?} should offer {name}, got {candidates:?}"
+      );
+    }
+  }
+}
+
+/// Completion only reads the repo, so an edited file stays unsnapshotted.
+#[test]
+fn completion_does_not_snapshot_the_working_copy() {
+  if which::which("jj").is_err() {
+    return;
+  }
+
+  let (_tmp, repo, home) = init_with_origin();
+  let op_log = || {
+    let out = jj()
+      .current_dir(&repo)
+      .args(["--ignore-working-copy", "op", "log", "--no-graph"])
+      .args(["-T", r#"id ++ "\n""#])
+      .output()
+      .unwrap();
+
+    assert!(out.status.success());
+
+    String::from_utf8(out.stdout).unwrap()
+  };
+
+  std::fs::write(repo.join("a"), "edited").unwrap();
+
+  let before = op_log();
+
+  for words in [
+    vec!["remove", ""],
+    vec!["switch", "--create", "x", "--base", ""],
+  ] {
+    let out = jjwt_cmd(home.path())
+      .current_dir(&repo)
+      .env("COMPLETE", "fish")
+      .args(["--", "jjwt"])
+      .args(&words)
+      .output()
+      .unwrap();
+
+    assert!(out.status.success());
+    assert_eq!(before, op_log(), "{words:?} recorded an operation");
+  }
+}
