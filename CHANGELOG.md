@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.5](https://github.com/endoze/jjwt/compare/v0.2.4...v0.2.5) - 2026-12-26
+
+### Fixed
+
+- *(completion)* unset COMPLETE for child jj calls
+
+### Other
+
+- trim debug info in the dev profile
+
 ## [0.2.4](https://github.com/endoze/jjwt/compare/v0.2.3...v0.2.4) - 2026-12-10
 
 ### Other
