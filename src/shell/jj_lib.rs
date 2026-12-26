@@ -45,8 +45,26 @@ impl JjLib {
     Self::with_template(start, crate::core::types::DEFAULT_WORKTREE_PATH_TEMPLATE)
   }
 
-  /// Load the jj repo with a custom worktree-path template.
+  /// Load the jj repo at or above `start` without snapshotting, so nothing
+  /// is written to it. Working-copy edits since the last jj command are not
+  /// visible. Uses the default worktree-path template.
+  pub fn without_snapshot(start: &Path) -> Result<Self> {
+    Self::load(
+      start,
+      crate::core::types::DEFAULT_WORKTREE_PATH_TEMPLATE,
+      false,
+    )
+  }
+
+  /// Load the jj repo with a custom worktree-path template, snapshotting all
+  /// workspaces.
   pub fn with_template(start: &Path, template: &str) -> Result<Self> {
+    Self::load(start, template, true)
+  }
+
+  /// Load the jj repo at or above `start`, first snapshotting every workspace
+  /// when `snapshot` is set.
+  fn load(start: &Path, template: &str, snapshot: bool) -> Result<Self> {
     let repo_root = find_repo_root(start)?;
     let worktree_path_template = template.to_string();
     let settings = load_settings(&repo_root)?;
@@ -59,7 +77,7 @@ impl JjLib {
     // Trigger a working-copy snapshot for every workspace so the repo
     // reflects current disk state. Every jj command does this for the
     // current workspace; we do all of them since `list` reads from all.
-    {
+    if snapshot {
       let pre_repo = pollster::block_on(workspace.load_at_head()).context("failed to load repo")?;
       let ws_dirs: Vec<PathBuf> = pre_repo
         .view()
@@ -615,6 +633,17 @@ fn settings_from_layer(layer: ConfigLayer) -> Result<UserSettings> {
   UserSettings::from_config_and_home_dir(config, std::env::home_dir()).context("settings error")
 }
 
+/// A command for the `jj` binary at `jj` that is safe to run while jjwt is
+/// answering a shell completion request. `COMPLETE` is unset, because `jj`
+/// treats it as a completion request of its own and ignores its arguments.
+fn jj_command(jj: &Path) -> std::process::Command {
+  let mut cmd = std::process::Command::new(jj);
+
+  cmd.env_remove("COMPLETE");
+
+  cmd
+}
+
 /// The effective config of the `jj` CLI for `repo_root`: user and repo config
 /// files, conditional scopes, and env overrides such as `JJ_USER` and
 /// `JJ_EMAIL`, without jj's built-in defaults.
@@ -623,7 +652,7 @@ fn settings_from_layer(layer: ConfigLayer) -> Result<UserSettings> {
 /// the installed `jj` keeps jjwt in step with them.
 fn resolved_jj_config(repo_root: &Path) -> Result<ConfigLayer> {
   let jj = which::which("jj").context("jj not found on PATH")?;
-  let out = std::process::Command::new(jj)
+  let out = jj_command(&jj)
     .current_dir(repo_root)
     .arg("-R")
     .arg(repo_root)
@@ -816,7 +845,7 @@ const TRUNK_TEMPLATE: &str =
 /// apply. The default alias lives in jj-cli's config, not in jj-lib.
 fn query_trunk(repo_root: &Path) -> Option<(types::Trunk, CommitId)> {
   let jj = which::which("jj").ok()?;
-  let out = std::process::Command::new(jj)
+  let out = jj_command(&jj)
     .arg("-R")
     .arg(repo_root)
     .args([

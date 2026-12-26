@@ -202,7 +202,7 @@ impl ValueCompleter for WorkspaceCompleter {
       return Vec::new();
     };
 
-    let Ok(jj) = JjLib::new(&cwd) else {
+    let Ok(jj) = JjLib::without_snapshot(&cwd) else {
       return Vec::new();
     };
 
@@ -235,7 +235,7 @@ impl ValueCompleter for BookmarkCompleter {
       return Vec::new();
     };
 
-    let Ok(jj) = JjLib::new(&cwd) else {
+    let Ok(jj) = JjLib::without_snapshot(&cwd) else {
       return Vec::new();
     };
 
